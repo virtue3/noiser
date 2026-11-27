@@ -1,5 +1,4 @@
-// Bundles everything into one self-contained file: docs/index.html
-// (docs/ is what GitHub Pages serves, so the built file is committed.)
+// Bundles everything into one self-contained file: dist/noiser.html
 // Run: node build.js
 'use strict';
 const fs = require('fs');
@@ -16,7 +15,7 @@ const html = src('index.html')
   .replace('/*__WORKER__*/', () => worker)
   .replace('/*__APP__*/', () => app);
 
-fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true });
-const out = path.join(__dirname, 'docs', 'index.html');
+fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
+const out = path.join(__dirname, 'dist', 'noiser.html');
 fs.writeFileSync(out, html);
 console.log('wrote ' + out + ' (' + (html.length / 1024).toFixed(0) + ' KB)');

@@ -18,7 +18,7 @@ const chrome = candidates.find(p => fs.existsSync(p));
 if (!chrome) { console.error('No Chrome/Edge found; set CHROME=/path/to/browser'); process.exit(2); }
 
 // PAGE=https://... tests a deployed copy instead of the local build.
-const page = process.env.PAGE || 'file:///' + path.resolve(__dirname, '..', 'docs', 'index.html').replace(/\\/g, '/');
+const page = process.env.PAGE || 'file:///' + path.resolve(__dirname, '..', 'dist', 'noiser.html').replace(/\\/g, '/');
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'noiser-chrome-'));
 const shot = process.argv[2];

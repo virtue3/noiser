@@ -18,8 +18,9 @@ entirely in your browser: no install, and your audio is never uploaded.
 
 The page only delivers the program; the audio is processed in your browser
 and never leaves your computer. It is one self-contained file, so
-to use it offline just save the page (or grab `docs/index.html` from this
-repository) and double-click it.
+to use it offline save
+[noiser.html](https://virtue3.github.io/noiser/noiser.html) and double-click
+it.
 
 The download is the original file with only the repaired samples replaced
 (typically well under 0.1% of them). Same format, same header and metadata, and
@@ -64,7 +65,7 @@ or level-shifted.
 
 Needs Node 22+. No dependencies.
 
-    npm run build   # src/ -> docs/index.html (one self-contained file)
+    npm run build   # src/ -> dist/noiser.html (one self-contained file)
     npm test        # detector, file formats, then the real page in headless Chrome
     npm run eval    # detection/false-alarm table at several sensitivities
 
@@ -77,9 +78,8 @@ Needs Node 22+. No dependencies.
 | `src/app.js`, `src/index.html` | The page |
 | `test/synth.js` | Synthetic music and clicks used by the tests |
 
-GitHub Pages serves the `docs/` folder of `main`, so `docs/index.html` is
-committed: run `npm run build` (or `npm test`, which builds) before committing
-a change to `src/`.
+Pushing to `main` runs the tests, builds, and publishes the page with GitHub
+Actions (`.github/workflows/pages.yml`).
 
 `BIGFILE=/path/to/side.wav node test/browser.test.js` pushes a real recording
 through the page in headless Chrome and reports timing.
