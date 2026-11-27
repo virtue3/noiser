@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noiser</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #15120f;
+    --panel: #1e1a16;
+    --panel-2: #262019;
+    --line: #362e25;
+    --text: #f1e8dc;
+    --muted: #a39685;
+    --faint: #6f6456;
+    --accent: #f0a23b;
+    --accent-ink: #1b1305;
+    --wave: #c9965a;
+    --wave-rms: #f3c98d;
+    --click: #ff6f59;
+    --ok: #8fd4a0;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 56px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+  header svg { flex: none; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: 0.01em; font-weight: 650; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .drop {
+    border: 1.5px dashed var(--line); border-radius: 14px; background: var(--panel);
+    padding: 64px 24px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, body.dragging .drop { border-color: var(--accent); background: var(--panel-2); }
+  .drop h2 { margin: 14px 0 6px; font-size: 19px; font-weight: 600; }
+  .drop p { margin: 0 auto; color: var(--muted); max-width: 46ch; }
+  .drop .pick { display: inline-block; margin-top: 20px; padding: 9px 18px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .error { margin-top: 14px; padding: 11px 14px; border-radius: var(--radius); background: #3a1c17; border: 1px solid #6b2f25; color: #ffc9bf; }
+
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+  .how div { background: var(--panel); border-radius: var(--radius); padding: 14px 16px; color: var(--muted); font-size: 14px; }
+  .how b { display: block; color: var(--text); margin-bottom: 3px; font-weight: 600; }
+
+  .filebar { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filebar .name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+  .filebar .meta { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .filebar .spacer { flex: 1; }
+  .link { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--text); }
+
+  .scope { background: var(--panel); border-radius: var(--radius); padding: 12px 12px 8px; }
+  .scope canvas { display: block; width: 100%; height: 196px; cursor: text; touch-action: none; }
+  .scope .legend { display: flex; justify-content: space-between; gap: 12px; color: var(--faint); font-size: 12.5px; padding: 6px 2px 0; font-variant-numeric: tabular-nums; }
+  .scope .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--click); margin-right: 6px; }
+
+  .transport { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 16px 0 6px; }
+  .play {
+    width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; flex: none;
+  }
+  .play:hover { filter: brightness(1.08); }
+  .play svg { width: 22px; height: 22px; }
+  .time { font-variant-numeric: tabular-nums; font-size: 15px; min-width: 11ch; }
+  .time small { color: var(--muted); font-size: inherit; }
+  .seg { display: inline-flex; background: var(--panel); border-radius: 999px; padding: 4px; gap: 2px; }
+  .seg button { border: 0; background: none; padding: 7px 15px; border-radius: 999px; color: var(--muted); white-space: nowrap; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .seg button[aria-pressed="true"][data-mode="diff"] { color: var(--click); }
+  .seg kbd { font: 11px ui-monospace, monospace; color: var(--faint); margin-left: 6px; }
+  .hint { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; min-height: 1.5em; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .control { background: var(--panel); border-radius: var(--radius); padding: 14px 16px 12px; }
+  .control label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+  .control output { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+  .control p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  input[type=range] { width: 100%; margin: 12px 0 2px; accent-color: var(--accent); }
+
+  .result { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 18px; background: var(--panel); border-radius: var(--radius); padding: 16px; }
+  .result .summary { flex: 1; min-width: 240px; }
+  .result .headline { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .result .sub { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; background: var(--panel-2); border-radius: 2px; overflow: hidden; margin-top: 9px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }
+  .download {
+    border: 0; border-radius: 999px; padding: 12px 22px; background: var(--accent); color: var(--accent-ink);
+    font-weight: 650; text-decoration: none; white-space: nowrap;
+  }
+  .download[aria-disabled="true"] { background: var(--panel-2); color: var(--faint); pointer-events: none; }
+  footer { margin-top: 26px; color: var(--faint); font-size: 13px; }
+
+  @media (max-width: 720px) {
+    .controls, .how { grid-template-columns: 1fr; }
+    .seg kbd { display: none; }
+    .seg button { padding: 7px 11px; }
+    .drop { padding: 44px 18px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+      <circle cx="19" cy="19" r="18" fill="#0c0a08" stroke="#362e25"/>
+      <circle cx="19" cy="19" r="14" fill="none" stroke="#2a241d"/>
+      <circle cx="19" cy="19" r="10.5" fill="none" stroke="#2a241d"/>
+      <circle cx="19" cy="19" r="6" fill="#f0a23b"/>
+      <circle cx="19" cy="19" r="1.3" fill="#15120f"/>
+    </svg>
+    <div>
+      <h1>Noiser</h1>
+      <p>Removes clicks and pops from vinyl recordings.</p>
+    </div>
+  </header>
+
+  <section id="intro">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an audio file">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f0a23b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <h2>Drop a recording here</h2>
+      <p>WAV or AIFF, bounced from Logic at any bit depth and sample rate. The file stays on this computer; nothing is uploaded.</p>
+      <span class="pick">Choose file</span>
+    </div>
+    <div class="error" id="error" role="alert" hidden></div>
+    <div class="how">
+      <div><b>1. Bounce</b>In Logic, bounce the recording as WAV or AIFF (PCM, not MP3 or AAC).</div>
+      <div><b>2. Listen</b>Compare the original with the cleaned version, and solo what is being removed.</div>
+      <div><b>3. Download</b>You get the same file back with only the damaged samples replaced.</div>
+    </div>
+  </section>
+
+  <section id="work" hidden>
+    <div class="filebar">
+      <span class="name" id="fileName"></span>
+      <span class="meta" id="fileMeta"></span>
+      <span class="spacer"></span>
+      <button class="link" id="another">Open another file</button>
+    </div>
+    <div class="error" id="workError" role="alert" hidden></div>
+
+    <div class="scope">
+      <canvas id="wave" aria-label="Waveform. Click to move the playhead."></canvas>
+      <div class="legend">
+        <span><span class="dot"></span>Repaired clicks (taller = more of them)</span>
+        <span id="hoverTime"></span>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="play" id="play" aria-label="Play"></button>
+      <div class="time"><span id="tNow">0:00</span> <small>/ <span id="tTotal">0:00</span></small></div>
+      <div class="seg" role="group" aria-label="What to listen to">
+        <button data-mode="orig" aria-pressed="false">Original<kbd>1</kbd></button>
+        <button data-mode="clean" aria-pressed="true">Cleaned<kbd>2</kbd></button>
+        <button data-mode="diff" aria-pressed="false">Removed only<kbd>3</kbd></button>
+      </div>
+    </div>
+    <p class="hint" id="modeHint"></p>
+
+    <div class="controls">
+      <div class="control">
+        <label for="sens">Sensitivity <output id="sensOut">5</output></label>
+        <input type="range" id="sens" min="1" max="10" step="0.5" value="5">
+        <p>Higher catches quieter ticks, but can start to nibble at the music. Check with <b>Removed only</b>: you should hear clicks and nothing musical.</p>
+      </div>
+      <div class="control">
+        <label for="maxms">Longest click to repair <output id="maxmsOut">3 ms</output></label>
+        <input type="range" id="maxms" min="1" max="8" step="0.5" value="3">
+        <p>Anything longer is treated as music and left alone. Raise it for big pops; lower it if drum hits or consonants get softened.</p>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="summary">
+        <div class="headline" id="headline">Analysing…</div>
+        <div class="sub" id="sub"></div>
+        <div class="bar" id="bar"><i id="barFill"></i></div>
+      </div>
+      <a class="download" id="download" aria-disabled="true" href="#">Download cleaned file</a>
+    </div>
+    <footer>Space plays and pauses. Click the waveform to jump. Changes to the sliders apply to what you hear straight away; the download is rebuilt in the background.</footer>
+  </section>
+</main>
+<pre id="selftest" hidden></pre>
+<input type="file" id="fileInput" accept=".wav,.wave,.aif,.aiff,.aifc,.caf,audio/wav,audio/x-wav,audio/aiff,audio/x-aiff" hidden>
+<script id="worker-src" type="text/plain">/*__WORKER__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

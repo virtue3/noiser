@@ -1,0 +1,11 @@
+{
+  "name": "noiser",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Click and pop remover for vinyl recordings. Builds to a single offline HTML file.",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/dsp.test.js && node test/pipeline.test.js && node build.js && node test/browser.test.js",
+    "eval": "node test/dsp.eval.js"
+  }
+}
